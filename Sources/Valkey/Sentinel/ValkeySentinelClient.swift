@@ -229,6 +229,14 @@ package final class ValkeySentinelClient: Sendable {
         self.nextRequestIDGenerator.wrappingAdd(1, ordering: .relaxed).oldValue
     }
 
+    /// Generates a new unique request ID for tracking internal operations.
+    ///
+    /// - Returns: A unique integer ID for tracking requests and waiters.
+    @inlinable
+    /* private */ func nextRequestID() -> Int {
+        self.nextRequestIDGenerator.wrappingAdd(1, ordering: .relaxed).oldValue
+    }
+
     /// Run operation with the valkey subscription connection
     ///
     /// - Parameters:
