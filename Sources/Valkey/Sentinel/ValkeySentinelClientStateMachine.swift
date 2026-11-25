@@ -255,9 +255,7 @@ where ConnectionPoolFactory.ConnectionPool == ConnectionPool, ConnectionPoolFact
 
             switch self.state {
             case .unavailable(let unavailableState):
-                if unavailableState.error == nil {
-                    self.state = .unavailable(.init(waiters: [:], error: error))
-                }
+                self.state = .unavailable(.init(waiters: [:], error: error))
                 action.waitersToFail = Array(unavailableState.waiters.values)
                 return action
             case .degraded:
@@ -285,10 +283,11 @@ where ConnectionPoolFactory.ConnectionPool == ConnectionPool, ConnectionPoolFact
         case .unavailable(var unavailableState):
             if let error = unavailableState.error {
                 return .fail(error)
+            } else {
+                unavailableState.waiters[waiterID] = successNotification
+                self.state = .unavailable(unavailableState)
+                return .doNothing
             }
-            unavailableState.waiters[waiterID] = successNotification
-            self.state = .unavailable(unavailableState)
-            return .doNothing
         case .degraded:
             return .complete
         case .healthy:
