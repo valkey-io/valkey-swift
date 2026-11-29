@@ -378,7 +378,7 @@ struct ValkeySentinelTests {
         var addresses: Set<String> = []
         // run get multiple times to ensure we get both addresses. Since rotating is done
         // based on global value and tests are running in parallel
-        for _ in 0..<replicas.count * 4 {
+        for _ in 0..<replicas.count * 8 {
             let address = try #require(await client.get("$address").map { String($0) })
             addresses.insert(String(address))
         }
