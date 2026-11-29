@@ -526,7 +526,7 @@ struct ValkeySentinelTests {
         async let _ = mockConnections.run()
         try await withValkeySentinelClient(
             primaryName: "TestPrimary",
-            address: .hostname("127.0.0.1", port: 16000),
+            address: .init(endpoint: "127.0.0.1", port: 16000),
             mockConnections: mockConnections,
             logger: logger
         ) { client in
