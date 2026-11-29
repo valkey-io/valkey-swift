@@ -16,7 +16,7 @@ char* valkeyPrompt(EditLine *e) {
 /*
  * Create valkey line editor
  */
-ValkeyEditLine* editLineCreate() {
+ValkeyEditLine* editLineCreate(void) {
     ValkeyEditLine* editLine = (ValkeyEditLine*)malloc(sizeof(ValkeyEditLine));
     editLine->el = el_init("ValkeyCLI", stdin, stdout, stderr);
     el_set(editLine->el, EL_PROMPT, &valkeyPrompt);
