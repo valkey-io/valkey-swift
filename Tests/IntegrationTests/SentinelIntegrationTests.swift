@@ -183,6 +183,7 @@ struct SentinelIntegrationTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testClientSentinelFailover() async throws {
+        struct NoPrimary: Error {}
         let logger = {
             var logger = Logger(label: "testClientWithSentinel")
             logger.logLevel = .trace
@@ -194,12 +195,22 @@ struct SentinelIntegrationTests {
                 try await client.set(key, value: "testClientSentinelFailover")
                 let sentinelClient = ValkeyClient(.hostname(sentinelHostname!, port: sentinelPort!), logger: logger)
                 async let _ = sentinelClient.run()
-                let addr = try await sentinelClient.sentinelGetPrimaryAddrByName(primaryName: "testprimary").decodeElements(as: (String, Int).self)
-                try await sentinelClient.sentinelFailover(primaryName: "testprimary", coordinated: true)
-                while true {
-                    let newAddr = try await sentinelClient.sentinelGetPrimaryAddrByName(primaryName: "testprimary").decodeElements(
+                guard
+                    let addr = try await sentinelClient.sentinelGetPrimaryAddrByName(primaryName: "testprimary")?.decodeElements(
                         as: (String, Int).self
                     )
+                else {
+                    throw NoPrimary()
+                }
+                try await sentinelClient.sentinelFailover(primaryName: "testprimary", coordinated: true)
+                while true {
+                    guard
+                        let newAddr = try await sentinelClient.sentinelGetPrimaryAddrByName(primaryName: "testprimary")?.decodeElements(
+                            as: (String, Int).self
+                        )
+                    else {
+                        throw NoPrimary()
+                    }
                     if newAddr != addr {
                         break
                     }
