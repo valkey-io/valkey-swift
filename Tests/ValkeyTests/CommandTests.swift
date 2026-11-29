@@ -757,9 +757,9 @@ struct CommandTests {
             ) { connection in
                 var result = try await connection.lcs(key1: "key1", key2: "key2")
                 #expect(try result.longestMatch() == "mytext")
-                result = try await connection.lcs(key1: "key1", key2: "key2", len: true)
+                result = try await connection.lcs(key1: "key1", key2: "key2", output: .len)
                 #expect(try result.longestMatchLength() == 6)
-                result = try await connection.lcs(key1: "key1", key2: "key2", idx: true)
+                result = try await connection.lcs(key1: "key1", key2: "key2", output: .idx)
                 let matches = try result.matches()
                 #expect(matches.length == 6)
                 #expect(matches.matches[0].first == 4...7)
@@ -953,6 +953,44 @@ struct CommandTests {
                 #expect(String(result[0].value) == "two")
                 #expect(result[1].score == 3)
                 #expect(String(result[1].value) == "three")
+            }
+        }
+
+        @Test
+        @available(valkeySwift 1.0, *)
+        func zrevrange() async throws {
+            try await testCommandEncodesDecodes(
+                (
+                    request: .command(["ZREVRANGE", "key", "4", "10", "WITHSCORES", "XX"]),
+                    response: .array([
+                        .array([.bulkString("four"), .double(4.0)])
+                    ])
+                ),
+                (
+                    request: .command(["ZREVRANGE", "key2", "4", "10", "XX"]),
+                    response: .null
+                ),
+                (
+                    request: .command(["ZREVRANGE", "key", "2", "3", "WITHSCORES"]),
+                    response: .array([
+                        .array([.bulkString("three"), .double(3.0)]),
+                        .array([.bulkString("two"), .double(2.0)]),
+                    ])
+                )
+            ) { connection in
+                let optionalResult = try await connection.zrevrange("key", start: 4, stop: 10, withscores: true, xx: true)?
+                    .decode(as: [SortedSetEntry].self)
+                var result = try #require(optionalResult)
+                #expect(result[0].score == 4)
+                #expect(String(result[0].value) == "four")
+                #expect(try await connection.zrevrange("key2", start: 4, stop: 10, xx: true) == nil)
+                result = try await connection.zrevrange("key", start: 2, stop: 3, withscores: true).decode(
+                    as: [SortedSetEntry].self
+                )
+                #expect(result[0].score == 3)
+                #expect(String(result[0].value) == "three")
+                #expect(result[1].score == 2)
+                #expect(String(result[1].value) == "two")
             }
         }
 
@@ -2347,12 +2385,14 @@ struct CommandTests {
                 let result = try await connection.ftAggregate(
                     index: "idx:testIndex",
                     query: "hello",
-                    sortby: .init(
-                        expressions: [
-                            .init(expression: "@foo", direction: .asc),
-                            .init(expression: "@bar", direction: .desc),
-                        ]
-                    )
+                    sortbys: [
+                        .init(
+                            expressions: [
+                                .init(expression: "@foo", direction: .asc),
+                                .init(expression: "@bar", direction: .desc),
+                            ]
+                        )
+                    ]
                 )
 
                 guard case .array(let arr) = result.value else {
@@ -2385,10 +2425,12 @@ struct CommandTests {
                 let result = try await connection.ftAggregate(
                     index: "idx:testIndex",
                     query: "hello",
-                    sortby: .init(
-                        expressions: [.init(expression: "@foo", direction: .desc)],
-                        max: 100
-                    )
+                    sortbys: [
+                        .init(
+                            expressions: [.init(expression: "@foo", direction: .desc)],
+                            max: 100
+                        )
+                    ]
                 )
 
                 guard case .array(let arr) = result.value else {
@@ -2606,6 +2648,7 @@ struct CommandTests {
                         "idx:testIndex",
                         "ON", "JSON",
                         "PREFIX", "1", "item:",
+                        "LANGUAGE", "ARABIC",
                         "SCHEMA",
                         "$.name", "AS", "name", "TEXT",
                     ]),
@@ -2616,6 +2659,7 @@ struct CommandTests {
                     indexName: "idx:testIndex",
                     on: .json,
                     prefixes: ["item:"],
+                    language: .arabic,
                     schemas: [
                         .init(fieldIdentifier: "$.name", alias: "name", fieldType: .text(.init()))
                     ]
@@ -3145,14 +3189,14 @@ struct CommandTests {
         func ftDebug() async throws {
             try await testCommandEncodesDecodes(
                 (
-                    request: .command(["FT._DEBUG"]),
+                    request: .command(["FT._DEBUG", "SHOW_INFO"]),
                     response: .array([
                         .bulkString("debug_info"),
                         .bulkString("some debug data"),
                     ])
                 )
             ) { connection in
-                _ = try await connection.ftDebug()
+                _ = try await connection.ftDebug(subcommand: .showInfo)
             }
         }
     }
