@@ -9,7 +9,7 @@ services:
   # networking mode. Please see the --net=host option in the Docker documentation
   # for more information.
   app:
-    image: swift:6.3
+    image: swift:6.4
     network_mode: "host"
     volumes:
       - ..:/workspace
@@ -26,8 +26,6 @@ services:
     security_opt:
       - seccomp=unconfined
     environment:
-      - VALKEY_PRIMARY_HOSTNAME=127.0.0.1
-      - VALKEY_PRIMARY_PORT=9000
       - VALKEY_SENTINEL_HOSTNAME=127.0.0.1
       - VALKEY_SENTINEL_PORT=10000
     command: sleep infinity
