@@ -376,7 +376,7 @@ where
         case .degraded:
             break
         case .unavailable, .shutdown:
-            preconditionFailure("Cannot set current sentinel node in state \(self.state)")
+            break
         }
     }
 

@@ -219,6 +219,8 @@ struct SentinelIntegrationTests {
                 try await client.set(key, value: "testClientSentinelFailover2")
                 let value = try await client.get(key).map { String($0) }
                 #expect(value == "testClientSentinelFailover2")
+                // allow sentinel failover to finish
+                try await Task.sleep(for: .seconds(0.5))
             }
         }
     }
