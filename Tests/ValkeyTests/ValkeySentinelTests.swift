@@ -378,7 +378,7 @@ struct ValkeySentinelTests {
         var addresses: Set<String> = []
         // run get multiple times to ensure we get both addresses. Since rotating is done
         // based on global value and tests are running in parallel
-        for _ in 0..<replicas.count * 4 {
+        for _ in 0..<replicas.count * 8 {
             let address = try #require(await client.get("$address").map { String($0) })
             addresses.insert(String(address))
         }
@@ -427,6 +427,7 @@ struct ValkeySentinelTests {
             primaryName: "UnknownPrimary",
             address: .init(endpoint: "127.0.0.1", port: 16000),
             mockConnections: mockConnections,
+            configuration: .init(circuitBreakerTripAfter: .seconds(1)),
             logger: logger
         ) { client in
             await #expect(throws: ValkeySentinelError.sentinelUnknownPrimary) {
@@ -573,6 +574,7 @@ struct ValkeySentinelTests {
             let nodes = try await client.getNodes()
             #expect(nodes.primary == .hostname("127.0.0.1", port: 9000))
             #expect(nodes.replicas == [.hostname("127.0.0.1", port: 9002)])
+            try await Task.sleep(for: .seconds(12))
         }
     }
 
@@ -682,6 +684,7 @@ struct ValkeySentinelTests {
             address: .init(endpoint: "127.0.0.1", port: 16000),
             mockConnections: mockConnections,
             clientConfiguration: .init(connectionPool: .init(circuitBreakerTripAfter: .seconds(1))),
+            sentinelConfiguration: .init(circuitBreakerTripAfter: .seconds(1)),
             logger: logger
         ) { client in
             let error = await #expect(throws: ValkeyClientError.self) {
@@ -706,7 +709,7 @@ struct ValkeySentinelTests {
             address: .init(endpoint: "127.0.0.1", port: 16999),
             mockConnections: mockConnections,
             clientConfiguration: .init(connectionPool: .init(circuitBreakerTripAfter: .seconds(1))),
-            sentinelConfiguration: .init(connectionPool: .init(circuitBreakerTripAfter: .seconds(1))),
+            sentinelConfiguration: .init(circuitBreakerTripAfter: .seconds(1)),
             logger: logger
         ) { client in
             let error = await #expect(throws: ValkeyClientError.self) {
