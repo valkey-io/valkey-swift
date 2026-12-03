@@ -197,11 +197,14 @@ package final class ValkeySentinelClient: Sendable {
     package func getSentinelClientsForPrimarySelection() async throws -> StateMachine.SentinelClients {
         let id = self.nextRequestID()
         try await withTaskCancellationHandler {
-            if Task.isCancelled {
-                throw ValkeyClientError(.cancelled)
-            }
             try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, any Error>) in
-                switch self.stateMachine.withLock({ $0.waitForDiscovery(waiterID: id, successNotification: cont) }) {
+                let action = self.stateMachine.withLock {
+                    if Task.isCancelled {
+                        cont.resume(throwing: ValkeyClientError(.cancelled))
+                    }
+                    return $0.waitForDiscovery(waiterID: id, successNotification: cont)
+                }
+                switch action {
                 case .complete:
                     cont.resume()
                 case .fail(let error):
