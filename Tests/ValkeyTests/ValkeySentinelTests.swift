@@ -11,7 +11,8 @@ import NIOCore
 import NIOEmbedded
 import Synchronization
 import Testing
-import Valkey
+
+@testable import Valkey
 
 /// Standalone primary replica topology
 actor TestSentinelTopology {
@@ -341,9 +342,9 @@ struct ValkeySentinelTests {
         }
     }
 
-    /// Wait until client returns all the replicas from the ROLE command
+    /// Verify list of replicas return by ROLE is the same as the list the statemachine has
     @available(valkeySwift 1.0, *)
-    func waitForReplicas(_ client: ValkeyClient, sourceLocation: SourceLocation = #_sourceLocation) async throws -> [ROLE.Response.Primary.Replica] {
+    func verifyReplicas(_ client: ValkeyClient, function: String = #function) async throws -> [ROLE.Response.Primary.Replica] {
         let role = try await client.withConnection(readOnly: false) { connection in
             try await connection.role()
         }
@@ -353,42 +354,33 @@ struct ValkeySentinelTests {
         } else {
             fatalError("Expected a primary role")
         }
-
-        var replicas = primary.replicas
-        var iteration = 0
-        while replicas.count > 0 {
-            try await client.withConnection(readOnly: true) { connection in
-                replicas.removeAll { connection.address == .hostname($0.ip, port: $0.port) }
-            }
-            try await Task.sleep(for: .milliseconds(10))
-
-            iteration += 1
-            if iteration > primary.replicas.count * 10 {
-                Issue.record(sourceLocation: sourceLocation)
+        let replicaStrings = Set<String>(primary.replicas.map { "\($0.ip):\($0.port)" })
+        var index = 16
+        while index > 0 {
+            let clientReplicas = try #require(
+                client.stateMachine.withLock { $0.getNodes() }?.replicas.compactMap {
+                    switch $0.value {
+                    case .hostname(let host, let port):
+                        return "\(host):\(port)"
+                    default:
+                        return nil
+                    }
+                }
+            )
+            if replicaStrings == Set(clientReplicas) {
                 return primary.replicas
             }
+            try await Task.sleep(for: .milliseconds(10))
+            index -= 1
         }
-        return primary.replicas
-    }
-
-    @available(valkeySwift 1.0, *)
-    func verifyReplicas(_ client: ValkeyClient, replicas: [ROLE.Response.Primary.Replica], function: String = #function) async throws {
-        let replicaStrings = Set<String>(replicas.map { "\($0.ip):\($0.port)" })
-        // get list of replicas
-        var addresses: Set<String> = []
-        // run get multiple times to ensure we get both addresses. Since rotating is done
-        // based on global value and tests are running in parallel
-        for _ in 0..<replicas.count * 4 {
-            let address = try #require(await client.get("$address").map { String($0) })
-            addresses.insert(String(address))
-        }
-        #expect(replicaStrings == addresses)
+        Issue.record("Failed to get replica list")
+        return []
     }
 
     @Test
     @available(valkeySwift 1.0, *)
     func testGetNodes() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testGetNodes")
         logger.logLevel = .debug
         let topology = await self.healthyThreeSentinelOnePrimaryTwoReplicas
         let mockConnections = await topology.mock(logger: logger)
@@ -418,7 +410,7 @@ struct ValkeySentinelTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testGetNodesInvalidName() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testGetNodesInvalidName")
         logger.logLevel = .debug
         let topology = await self.healthyThreeSentinelOnePrimaryTwoReplicas
         let mockConnections = await topology.mock(logger: logger)
@@ -438,7 +430,7 @@ struct ValkeySentinelTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testTwoSentinels() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testTwoSentinels")
         logger.logLevel = .debug
         let topology = await TestSentinelTopology([
             "TwoSentinels": (
@@ -464,7 +456,7 @@ struct ValkeySentinelTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testOneSentinel() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testOneSentinel")
         logger.logLevel = .debug
         let topology = await TestSentinelTopology([
             "OneSentinel": (
@@ -490,7 +482,7 @@ struct ValkeySentinelTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testDisconnectedSentinel() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testDisconnectedSentinel")
         logger.logLevel = .debug
         let topology = await self.healthyThreeSentinelOnePrimaryTwoReplicas
         await topology.shutdownNode(address: .init(host: "127.0.0.1", port: 16001))
@@ -519,7 +511,7 @@ struct ValkeySentinelTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testShutdownChosenSentinel() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testShutdownChosenSentinel")
         logger.logLevel = .debug
         let topology = await self.healthyThreeSentinelOnePrimaryTwoReplicas
         let mockConnections = await topology.mock(logger: logger)
@@ -558,7 +550,7 @@ struct ValkeySentinelTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testShutdownReplica() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testShutdownReplica")
         logger.logLevel = .debug
         let topology = await self.healthyThreeSentinelOnePrimaryTwoReplicas
         await topology.shutdownNode(address: .init(host: "127.0.0.1", port: 9001))
@@ -580,7 +572,7 @@ struct ValkeySentinelTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testClientGetPrimary() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testClientGetPrimary")
         logger.logLevel = .debug
         let topology = await self.healthyThreeSentinelOnePrimaryTwoReplicas
         let mockConnections = await topology.mock(logger: logger)
@@ -601,7 +593,7 @@ struct ValkeySentinelTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testClientGetReplicas() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testClientGetReplicas")
         logger.logLevel = .debug
         let topology = await self.healthyThreeSentinelOnePrimaryTwoReplicas
         let mockConnections = await topology.mock(logger: logger)
@@ -613,8 +605,8 @@ struct ValkeySentinelTests {
             clientConfiguration: .init(readOnlyCommandNodeSelection: .cycleReplicas),
             logger: logger
         ) { client in
-            let replicas = try await self.waitForReplicas(client)
-            try await self.verifyReplicas(client, replicas: replicas)
+            let replicas = try await self.verifyReplicas(client)
+            #expect(replicas.count == 2)
         }
     }
 
@@ -622,7 +614,7 @@ struct ValkeySentinelTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testClientRefresh() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testClientRefresh")
         logger.logLevel = .debug
         let topology = await self.healthyThreeSentinelOnePrimaryTwoReplicas
         let mockConnections = await topology.mock(logger: logger)
@@ -639,6 +631,8 @@ struct ValkeySentinelTests {
             await mockConnections.shutdownServer(.hostname("127.0.0.1", port: 9000))
             value = try await client.get("$address").map { String($0) }
             #expect(value == "127.0.0.1:9001")
+            let replicasAfterFailover = try await self.verifyReplicas(client)
+            #expect(replicasAfterFailover.count == 1)
         }
     }
 
@@ -646,7 +640,7 @@ struct ValkeySentinelTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testClientFailover() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testClientFailover")
         logger.logLevel = .debug
         let topology = await self.healthyThreeSentinelOnePrimaryTwoReplicas
         let mockConnections = await topology.mock(logger: logger)
@@ -658,13 +652,13 @@ struct ValkeySentinelTests {
             clientConfiguration: .init(readOnlyCommandNodeSelection: .cycleReplicas),
             logger: logger
         ) { client in
-            var replicas = try await self.waitForReplicas(client)
-            try await self.verifyReplicas(client, replicas: replicas)
+            let replicas = try await self.verifyReplicas(client)
+            #expect(replicas.count == 2)
             // when sentinel performs a failover it also closes any connections to the primary
             await topology.failover(name: "TestPrimary")
             await mockConnections.closeConnections(.hostname("127.0.0.1", port: 9000))
-            replicas = try await self.waitForReplicas(client)
-            try await self.verifyReplicas(client, replicas: replicas)
+            let replicasAfterFailover = try await self.verifyReplicas(client)
+            #expect(replicasAfterFailover.count == 2)
         }
     }
 
@@ -672,7 +666,7 @@ struct ValkeySentinelTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testClientUnknownPrimaryName() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testClientUnknownPrimaryName")
         logger.logLevel = .debug
         let topology = await self.healthyThreeSentinelOnePrimaryTwoReplicas
         let mockConnections = await topology.mock(logger: logger)
@@ -696,7 +690,7 @@ struct ValkeySentinelTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testClientUnavailableSentinel() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testClientUnavailableSentinel")
         logger.logLevel = .debug
         let topology = await self.healthyThreeSentinelOnePrimaryTwoReplicas
         let mockConnections = await topology.mock(logger: logger)
@@ -720,7 +714,7 @@ struct ValkeySentinelTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testClientSentinelAvailableBeforeCircuitTrip() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testClientSentinelAvailableBeforeCircuitTrip")
         logger.logLevel = .debug
         let mockConnections = MockServerConnections(logger: logger)
         async let _ = mockConnections.run()
@@ -751,7 +745,7 @@ struct ValkeySentinelTests {
     @Test
     @available(valkeySwift 1.0, *)
     func testClientWithHighLoad() async throws {
-        var logger = Logger(label: "Valkey")
+        var logger = Logger(label: "testClientWithHighLoad")
         logger.logLevel = .debug
         let topology = await self.healthyThreeSentinelOnePrimaryTwoReplicas
         let mockConnections = await topology.mock(logger: logger)
