@@ -430,6 +430,35 @@ struct ValkeySentinelTests {
 
     @Test
     @available(valkeySwift 1.0, *)
+    func testShutdownWithWaiters() async throws {
+        var logger = Logger(label: "testGetNodesInvalidName")
+        logger.logLevel = .debug
+        let topology = await self.healthyThreeSentinelOnePrimaryTwoReplicas
+        let mockConnections = await topology.mock(logger: logger)
+        async let _ = mockConnections.run()
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            let client = ValkeySentinelClient(
+                primaryName: "testprimary",
+                nodeDiscovery: ValkeyStaticNodeDiscovery([.init(endpoint: "127.0.0.1", port: 15999)]),
+                customHandler: mockConnections.connectionManagerCustomHandler,
+                configuration: .init(),
+                eventLoopGroup: mockConnections.eventLoop,
+                logger: logger
+            )
+            async let _ = client.getNodes()
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                group.addTask {
+                    await client.run()
+                }
+                try await Task.sleep(for: .milliseconds(100))
+                group.cancelAll()
+            }
+        }
+
+    }
+
+    @Test
+    @available(valkeySwift 1.0, *)
     func testTwoSentinels() async throws {
         var logger = Logger(label: "testTwoSentinels")
         logger.logLevel = .debug

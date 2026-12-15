@@ -511,16 +511,30 @@ where
         }
     }
 
-    package mutating func shutdown() -> [ConnectionPool] {
+    package struct ShutdownAction {
+        let pools: [ConnectionPool]
+        let waitersToFail: [WaiterToken]
+    }
+
+    package mutating func shutdown() -> ShutdownAction {
+        let existingNodes = self.runningClients
+        self.runningClients.removeAll()
+
         switch self.state {
-        case .unavailable, .degraded, .healthy:
+        case .healthy:
             self.state = .shutdown
-            let existingNodes = self.runningClients
-            self.runningClients.removeAll()
-            return existingNodes.clients.lazy.map { $0.pool }
+            return .init(pools: existingNodes.clients.lazy.map { $0.pool }, waitersToFail: [])
+
+        case .degraded(let degradedState):
+            self.state = .shutdown
+            return .init(pools: existingNodes.clients.lazy.map { $0.pool }, waitersToFail: .init(degradedState.waiters.values))
+
+        case .unavailable(let unavailableState):
+            self.state = .shutdown
+            return .init(pools: existingNodes.clients.lazy.map { $0.pool }, waitersToFail: .init(unavailableState.waiters.values))
 
         case .shutdown:
-            return []
+            return .init(pools: [], waitersToFail: [])
         }
     }
 

@@ -98,8 +98,11 @@ package final class ValkeySentinelClient: Sendable {
                 }
             }
         } onCancel: {
-            _ = self.stateMachine.withLock {
+            let action = self.stateMachine.withLock {
                 $0.shutdown()
+            }
+            for waiter in action.waitersToFail {
+                waiter.resume(throwing: ValkeyClientError.init(.clientIsShutDown))
             }
         }
     }
