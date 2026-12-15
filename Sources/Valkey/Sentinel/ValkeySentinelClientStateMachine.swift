@@ -361,10 +361,8 @@ where
         case .healthy(var state):
             state.chosenNode = node
             self.state = .healthy(state)
-        case .degraded:
+        case .degraded, .unavailable, .shutdown:
             break
-        case .unavailable, .shutdown:
-            preconditionFailure("Cannot set current sentinel node in state \(self.state)")
         }
     }
 
