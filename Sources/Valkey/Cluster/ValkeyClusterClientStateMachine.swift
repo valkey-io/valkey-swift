@@ -780,20 +780,30 @@ where
         }
     }
 
-    struct ShutdownAction {
-
+    package struct ShutdownAction {
+        let pools: [ConnectionPool]
+        let fail: [SuccessNotifier]
     }
 
-    package mutating func shutdown() -> [ConnectionPool] {
+    package mutating func shutdown() -> ShutdownAction {
+        let existingNodes = self.runningClients
+        self.runningClients.removeAll()
+
         switch self.clusterState {
-        case .unavailable, .degraded, .healthy:
+        case .healthy:
             self.clusterState = .shutdown
-            let existingNodes = self.runningClients
-            self.runningClients.removeAll()
-            return existingNodes.clients.lazy.map { $0.pool }
+            return .init(pools: existingNodes.clients.lazy.map { $0.pool }, fail: [])
+
+        case .degraded(let degradedState):
+            self.clusterState = .shutdown
+            return .init(pools: existingNodes.clients.lazy.map { $0.pool }, fail: .init(degradedState.pendingSuccessNotifiers.values))
+
+        case .unavailable(let unavailableState):
+            self.clusterState = .shutdown
+            return .init(pools: existingNodes.clients.lazy.map { $0.pool }, fail: .init(unavailableState.pendingSuccessNotifiers.values))
 
         case .shutdown:
-            return []
+            return .init(pools: [], fail: [])
         }
     }
 

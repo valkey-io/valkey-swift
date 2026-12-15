@@ -643,8 +643,11 @@ public final class ValkeyClusterClient: Sendable {
                 }
             }
         } onCancel: {
-            _ = self.stateLock.withLock {
+            let action = self.stateLock.withLock {
                 $0.shutdown()
+            }
+            for waiter in action.fail {
+                waiter.resume(throwing: ValkeyClusterError.clusterClientIsShutDown)
             }
         }
     }

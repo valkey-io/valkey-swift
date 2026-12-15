@@ -484,6 +484,39 @@ struct ValkeyClusterClientTests {
         }
     }
 
+    @Test
+    @available(valkeySwift 1.0, *)
+    func testShutdownWithWaiters() async throws {
+        var logger = Logger(label: "testGetNodesInvalidName")
+        logger.logLevel = .debug
+        let topology = await self.sixNodeHealthyCluster
+        let mockConnections = await topology.mock(logger: logger)
+        async let _ = mockConnections.run()
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            let client = ValkeyClusterClient(
+                nodeDiscovery: ValkeyStaticNodeDiscovery([.init(endpoint: "127.0.0.1", port: 15999)]),
+                configuration: .init(),
+                eventLoopGroup: mockConnections.eventLoop,
+                logger: logger,
+                channelFactory: mockConnections.connectionManagerCustomHandler
+            )
+            async let _ = {
+                let error = await #expect(throws: ValkeyClientError.self) { try await client.get("$address{1}") }
+                #expect(error?.errorCode == .clusterError)
+                let clusterError = try #require(error?.underlyingError as? ValkeyClusterError)
+                #expect(clusterError == .clusterClientIsShutDown)
+            }()
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                group.addTask {
+                    await client.run()
+                }
+                try await Task.sleep(for: .milliseconds(100))
+                group.cancelAll()
+            }
+        }
+
+    }
+
     @available(valkeySwift 1.0, *)
     @Test
     func testPipeline() async throws {
