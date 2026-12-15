@@ -71,7 +71,7 @@ where
     enum State {
         @usableFromInline
         struct UnavailableState {
-            let start: Clock.Instant
+            var start: Clock.Instant
             var waiters: [Int: WaiterToken]
             var circuitBreakerTimer: Timer?
             var error: any Error
@@ -136,6 +136,7 @@ where
             switch self.state {
             case .unavailable(var unavailableState):
                 let timerID = self.nextTimerID()
+                unavailableState.start = clock.now
                 unavailableState.circuitBreakerTimer = .init(id: timerID)
                 self.state = .unavailable(unavailableState)
                 self.refreshState = .refreshing(.init(consecutiveFailures: 0, lastError: nil))
