@@ -35,14 +35,14 @@ jobs:
       image: ${{ matrix.image }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
-      - name: Install jemalloc
+      - name: Install jemalloc + libedit
         run: |
           apt-get -q update
-          apt-get install -y libjemalloc-dev
+          apt-get install -y libjemalloc-dev libedit-dev
 
       # https://github.com/actions/checkout/issues/766
       - name: Mark the workspace as safe
