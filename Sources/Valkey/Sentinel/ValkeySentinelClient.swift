@@ -102,7 +102,7 @@ package final class ValkeySentinelClient: Sendable {
                 $0.shutdown()
             }
             for waiter in action.waitersToFail {
-                waiter.resume(throwing: ValkeyClientError.init(.clientIsShutDown))
+                waiter.resume(throwing: ValkeySentinelError.sentinelClientIsShutdown)
             }
         }
     }

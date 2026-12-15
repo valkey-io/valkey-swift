@@ -445,7 +445,8 @@ struct ValkeySentinelTests {
                 eventLoopGroup: mockConnections.eventLoop,
                 logger: logger
             )
-            async let _ = client.getNodes()
+            async let _ = await #expect(throws: ValkeySentinelError.sentinelClientIsShutdown) { try await client.getNodes() }
+
             try await withThrowingTaskGroup(of: Void.self) { group in
                 group.addTask {
                     await client.run()
