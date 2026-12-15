@@ -9,6 +9,7 @@
 /// Errors thrown from ValkeySentinelError
 public struct ValkeySentinelError: Error, Equatable {
     private enum Internal: Error, Equatable {
+        case sentinelClientIsShutdown
         case sentinelIsUnavailable
         case sentinelNoConsensusReached
         case sentinelUnknownPrimary
@@ -21,6 +22,8 @@ public struct ValkeySentinelError: Error, Equatable {
 
     /// Sentinel is unavailable
     static public var sentinelIsUnavailable: Self { .init(.sentinelIsUnavailable) }
+    /// Sentinel client has been shutdown
+    static public var sentinelClientIsShutdown: Self { .init(.sentinelClientIsShutdown) }
     /// No consensus on Sentinel server array reached
     static public var sentinelNoConsensusReached: Self { .init(.sentinelNoConsensusReached) }
     /// Sentinel does not know about requested primary

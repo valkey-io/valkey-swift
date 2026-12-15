@@ -419,12 +419,43 @@ struct ValkeySentinelTests {
             primaryName: "UnknownPrimary",
             address: .init(endpoint: "127.0.0.1", port: 16000),
             mockConnections: mockConnections,
+            configuration: .init(circuitBreakerTripAfter: .seconds(1)),
             logger: logger
         ) { client in
             await #expect(throws: ValkeySentinelError.sentinelUnknownPrimary) {
                 _ = try await client.getNodes()
             }
         }
+    }
+
+    @Test
+    @available(valkeySwift 1.0, *)
+    func testShutdownWithWaiters() async throws {
+        var logger = Logger(label: "testGetNodesInvalidName")
+        logger.logLevel = .debug
+        let topology = await self.healthyThreeSentinelOnePrimaryTwoReplicas
+        let mockConnections = await topology.mock(logger: logger)
+        async let _ = mockConnections.run()
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            let client = ValkeySentinelClient(
+                primaryName: "testprimary",
+                nodeDiscovery: ValkeyStaticNodeDiscovery([.init(endpoint: "127.0.0.1", port: 15999)]),
+                customHandler: mockConnections.connectionManagerCustomHandler,
+                configuration: .init(),
+                eventLoopGroup: mockConnections.eventLoop,
+                logger: logger
+            )
+            async let _ = await #expect(throws: ValkeySentinelError.sentinelClientIsShutdown) { try await client.getNodes() }
+
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                group.addTask {
+                    await client.run()
+                }
+                try await Task.sleep(for: .milliseconds(100))
+                group.cancelAll()
+            }
+        }
+
     }
 
     @Test
@@ -676,6 +707,7 @@ struct ValkeySentinelTests {
             address: .init(endpoint: "127.0.0.1", port: 16000),
             mockConnections: mockConnections,
             clientConfiguration: .init(connectionPool: .init(circuitBreakerTripAfter: .seconds(1))),
+            sentinelConfiguration: .init(circuitBreakerTripAfter: .seconds(1)),
             logger: logger
         ) { client in
             let error = await #expect(throws: ValkeyClientError.self) {
@@ -700,7 +732,7 @@ struct ValkeySentinelTests {
             address: .init(endpoint: "127.0.0.1", port: 16999),
             mockConnections: mockConnections,
             clientConfiguration: .init(connectionPool: .init(circuitBreakerTripAfter: .seconds(1))),
-            sentinelConfiguration: .init(connectionPool: .init(circuitBreakerTripAfter: .seconds(1))),
+            sentinelConfiguration: .init(circuitBreakerTripAfter: .seconds(1)),
             logger: logger
         ) { client in
             let error = await #expect(throws: ValkeyClientError.self) {
