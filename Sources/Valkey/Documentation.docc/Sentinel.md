@@ -1,6 +1,6 @@
-# Sentinel
+# Valkey Sentinel
 
-Connecting to Valkey Sentinel
+Connecting to a Valkey Sentinel deployment.
 
 ## Overview
 

@@ -17,6 +17,7 @@ It supports all the Valkey commands, pipelining, transactions, subscriptions, an
 - <doc:RESPToken-Decoding>
 - <doc:Pubsub>
 - <doc:Transactions>
+- <doc:Cluster>
 - <doc:Sentinel>
 
 ### Client
