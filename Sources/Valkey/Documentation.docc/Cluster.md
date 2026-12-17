@@ -22,7 +22,7 @@ Valkey Swift provides a separate client ``ValkeyClusterClient`` for interacting 
 
 ### Setup
 
-The cluster client is initialized in a similar manner to the stand alone client. You create the client and run it in the background.
+The cluster client is initialized in a similar manner to the stand alone client. You create the client and run it in the background. Unlike the standard client the cluster client is not provided with a single network address, it is given a method to discover the address of at least one of the cluster instances. Once it has the address of that instance it can use it to discover the full cluster topology.
 
 @Snippet(path: "valkey-swift/Snippets/Docc/Cluster", slice: "cluster-init")
 
