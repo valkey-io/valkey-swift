@@ -1,6 +1,6 @@
 # Valkey Cluster
 
-Connecting to a Valkey Cluster deployment.
+Connecting to a Valkey Cluster.
 
 ## Overview
 

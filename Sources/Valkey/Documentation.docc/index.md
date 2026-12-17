@@ -9,14 +9,20 @@ It supports all the Valkey commands, pipelining, transactions, subscriptions, an
 
 ## Topics
 
-### Articles
+### Introduction
 
 - <doc:getting-started>
 - <doc:Migrating-from-RediStack>
+
+### Features
+
 - <doc:Pipelining>
 - <doc:RESPToken-Decoding>
 - <doc:Pubsub>
 - <doc:Transactions>
+
+### Deployment
+
 - <doc:Cluster>
 - <doc:Sentinel>
 
