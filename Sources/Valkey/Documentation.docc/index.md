@@ -17,6 +17,7 @@ It supports all the Valkey commands, pipelining, transactions, subscriptions, an
 - <doc:RESPToken-Decoding>
 - <doc:Pubsub>
 - <doc:Transactions>
+- <doc:Sentinel>
 
 ### Client
 
@@ -26,6 +27,8 @@ It supports all the Valkey commands, pipelining, transactions, subscriptions, an
 - ``ValkeyServerAddress``
 - ``ValkeyConnection``
 - ``ValkeyConnectionConfiguration``
+- ``ValkeyMetricsConfiguration``
+- ``ValkeySentinelClientConfiguration``
 - ``ValkeyTracingConfiguration``
 
 ### Commands
@@ -49,12 +52,14 @@ It supports all the Valkey commands, pipelining, transactions, subscriptions, an
 - ``ValkeySubscriptionMessage``
 - ``ValkeySubscribeCommand``
 - ``ValkeySubscriptionFilter``
+- ``ValkeyClientSubscription``
 
 ### Errors
 
 - ``ValkeyClientError``
 - ``ValkeyClusterError``
 - ``ValkeyTransactionError``
+- ``ValkeySentinelError``
 - ``RESPDecodeError``
 - ``RESPParsingError``
 
@@ -69,3 +74,6 @@ It supports all the Valkey commands, pipelining, transactions, subscriptions, an
 - ``HashSlot``
 - ``HashSlots``
 
+### Commands
+
+- ``LatencyLatestEvent``

@@ -28,7 +28,7 @@ public struct ValkeySentinelClientConfiguration: Sendable {
     /// Default interval before refreshing sentinel list again after a successful refresh
     public var defaultSentinelRefreshInterval: Duration
 
-    /// How long before Sentinel circuit breaker trips
+    /// How long before Sentinel client circuit breaker trips
     public var circuitBreakerTripAfter: Duration
 
     #if DistributedTracingSupport
