@@ -26,7 +26,7 @@ The cluster client is initialized in a similar manner to the stand alone client.
 
 @Snippet(path: "valkey-swift/Snippets/Docc/Cluster", slice: "cluster-init")
 
-The example code above use `async let` but as with the standard Valkey client you can use `TaskGroup` or ServiceLifecycle to run the background process.
+The example code above use `async let` to run the cluster background process but as with the standard Valkey client you can use `TaskGroup` or ServiceLifecycle to run this.
 
 ### Considerations
 
@@ -34,13 +34,13 @@ In general running commands via the Valkey Cluster client works exactly in the s
 
 @Snippet(path: "valkey-swift/Snippets/Docc/Cluster", slice: "cluster-execute")
 
-But due to the topology of a Valkey Cluster, where the key space is spread across multiple Valkey instances, it is possible for a command to use keys across multiple instances. But a command can only run on one instance so in this case Valkey returns an error. In actual fact Valkey will return a `CROSSSLOT` error if a command affects keys across multiple hash slots.
+But due to the topology of a Valkey Cluster, where the key space is spread across multiple Valkey instances, it is possible for a command to use keys across multiple instances. But a command can only run on one instance. If a command affects keys across multiple instances Valkey returns an error. In actual fact Valkey will return a `CROSSSLOT` error if a command affects keys across multiple hash slots.
 
 The following code, will most likely fail with a `CROSSSLOT` error as it is not easy finding keys that fall in the same hash slot.
 
 @Snippet(path: "valkey-swift/Snippets/Docc/Cluster", slice: "cluster-cross-slot-fail")
 
-You could work out if the two keys fall in the same slot and change their names until they do but this isn't really a viable solution. To get around this the Cluster hash key specification allows for using a sub string between `{}` to generate the hash key slot. So you are guaranteed that `MyList{abc}` and `MyOtherList{abc}` are in the same hash slot and the following command will run.
+You could work out if the two keys don't fall in the same slot and change their names until they do but this isn't really a viable solution. To get around this the Cluster hash key specification allows for using a sub string between `{}` to generate the hash key slot. So you are guaranteed that `MyList{abc}` and `MyOtherList{abc}` are in the same hash slot and the following command will run.
 
 @Snippet(path: "valkey-swift/Snippets/Docc/Cluster", slice: "cluster-cross-slot-works")
 
@@ -52,7 +52,7 @@ The Cluster client provides some additional help when dealing with cross hash sl
 
 A series of pipelined commands have to run on a single connection to a single Valkey instance. To guarantee the commands could all run on one connection they would all have to access keys from the same hash slot, otherwise some of your commands could end up being run on the wrong instance. 
 
-Requiring all commands in a pipeline access keys from the same hash slot would be a very severe restriction in the cluster client. But instead when you send pipelined commands via the client it splits up the pipeline into multiple pipelines based on the hash slot allocation at that point and sends each of the resultant pipelines to its respective Valkey instance. This allows the user to pipeline commands without consideration for which hash slots are affected.
+Requiring all commands in a pipeline access keys from the same hash slot would be a very severe restriction in the cluster client. But instead when you send pipelined commands via the client it splits up the pipeline into multiple pipelines based on the hash slot allocation at that point and sends each of the resultant pipelines to its respective Valkey instance. Thus the user can send pipelined commands without consideration for which hash slots they affect.
 
 #### Multi key commands
 
