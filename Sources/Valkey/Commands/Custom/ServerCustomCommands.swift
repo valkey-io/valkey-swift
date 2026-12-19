@@ -340,6 +340,11 @@ extension TIME {
 }
 
 /// A latency event reported by `LATENCY LATEST` on the selected server node.
+///
+/// Use to decode results from `ValkeyClientProtocol.latencyLatest()`
+/// ```swift
+/// try await client.latencyLatest().decode(as: [ValkeyLatencyEvent].self)
+/// ```
 public struct LatencyLatestEvent: RESPTokenDecodable, Sendable, Equatable {
     public let name: String
     /// Unix timestamp of the latest spike, in seconds.
