@@ -20,7 +20,7 @@ Valkey Swift has an internal Sentinel client that manages connections to the Sen
 
 ## Setup
 
-To enable connection to Sentinel we initialize the client with details of how to discover at least one of the Sentinel instances and the name of the primary it wants to connect to.
+To enable connection to Sentinel we initialize the client with details of how to discover at least one of the Sentinel instances and the name of the primary we want to connect to.
 
 @Snippet(path: "valkey-swift/Snippets/Docc/Sentinel", slice: "sentinel-init")
 
@@ -31,7 +31,7 @@ In the above we provide a static address to one of the Sentinel instances. The c
 When setting up `ValkeyClient` to connect to Sentinel we are setting up two clients: one for the Sentinel system and one for running Valkey commands on your primary and replica instances. Each has a different configuration setup. Most options are available to both eg TLS, connection pool setup, retry parameters etc. 
 
 Sentinel has a couple of extra options:
-- `defaultSentinelRefreshInterval`: Interval between regular refreshes of the Sentinel instance list.
+- `defaultSentinelRefreshInterval`: This is the interval between regular refreshes of the Sentinel instance list.
 - `circuitBreakerTripAfter`: If Sentinel discovery fails it will automatically retry the discovery process without sending errors back to the client. The circuit breaker indicates how long it should attempt discovery until it reports errors back to the client.
 
 @Snippet(path: "valkey-swift/Snippets/Docc/Sentinel", slice: "sentinel-config")

@@ -8,7 +8,7 @@ Valkey Cluster is a deployment of Valkey that scales horizontally. Data is autom
 
 The Cluster shards your data, by assigning a key to a hash slot. The hash slot is computed by creating a CRC16 hash of the key modulo 16384. Each instance in the Cluster is responsible for a subset of the 16384 hash slots.
 
-There is more detail documentation about Valkey Cluster in the [Valkey Documentation](https://valkey.io/topics/cluster-tutorial/).
+There is more detailed documentation on Valkey Cluster in the [Valkey Documentation](https://valkey.io/topics/cluster-tutorial/).
 
 ## Cluster Client
 
@@ -26,7 +26,7 @@ The cluster client is initialized in a similar manner to the stand alone client.
 
 @Snippet(path: "valkey-swift/Snippets/Docc/Cluster", slice: "cluster-init")
 
-The example code above use `async let` to run the cluster background process but as with the standard Valkey client you can use `TaskGroup` or ServiceLifecycle to run this.
+The example code above use `async let` to run the cluster background process but as with the standard Valkey client you can use `TaskGroup` or `ServiceLifecycle` to run this.
 
 ### Considerations
 
@@ -40,7 +40,7 @@ The following code, will most likely fail with a `CROSSSLOT` error as it is not 
 
 @Snippet(path: "valkey-swift/Snippets/Docc/Cluster", slice: "cluster-cross-slot-fail")
 
-You could work out if the two keys don't fall in the same slot and change their names until they do but this isn't really a viable solution. To get around this the Cluster hash key specification allows for using a sub string between `{}` to generate the hash key slot. So you are guaranteed that `MyList{abc}` and `MyOtherList{abc}` are in the same hash slot and the following command will run.
+You could work out if the two keys don't fall in the same slot and change their names until they do but this isn't really a viable solution. To get around this the Cluster hash key specification allows for using a sub string between `{}` to generate the hash key slot. You are guaranteed that `MyList{abc}` and `MyOtherList{abc}` are in the same hash slot and the following command will run successfully.
 
 @Snippet(path: "valkey-swift/Snippets/Docc/Cluster", slice: "cluster-cross-slot-works")
 
