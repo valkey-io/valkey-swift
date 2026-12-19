@@ -564,4 +564,32 @@ struct PubSubIntegratedTests {
             }
         }
     }
+
+    @Test
+    @available(valkeySwift 1.0, *)
+    func testShutdownWithLiveSubscription() async throws {
+        var logger = Logger(label: "Valkey")
+        logger.logLevel = .trace
+
+        let barrier = AsyncStream.makeStream(of: Void.self)
+        let client = ValkeyClient(.hostname(valkeyHostname), logger: logger)
+        await withThrowingTaskGroup(of: Void.self) { group in
+            // A subscription that belongs to the outer scope.
+            group.addTask {
+                try await client.subscribe(to: ["channel"]) { subscription in
+                    barrier.continuation.finish()
+                    for try await message in subscription {
+                        client.logger.info("\(message.message)")
+                    }
+                }
+            }
+
+            // The client runs in an inner scope, which ends while the subscription is still open.
+            await withTaskGroup(of: Void.self) { clientScope in
+                clientScope.addTask { await client.run() }
+                await barrier.stream.first { _ in true }
+                clientScope.cancelAll()
+            }
+        }
+    }
 }

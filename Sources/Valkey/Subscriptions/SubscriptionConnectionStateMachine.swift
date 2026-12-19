@@ -309,14 +309,14 @@ struct SubscriptionConnectionStateMachine<Value, Request, ReleaseRequest>: ~Copy
 
     mutating func shutdown() -> ShutdownAction {
         switch consume self.state {
-        case .uninitialized(let leaseID):
-            self = .uninitialized(nextLeaseID: leaseID)
+        case .uninitialized:
+            self = .shutdown
             return .doNothing
-        case .acquiring(let storedLeaseID, let waiters):
-            self = .uninitialized(nextLeaseID: storedLeaseID + 1)
+        case .acquiring(_, let waiters):
+            self = .shutdown
             return .yield(.init(waiters.values))
         case .acquired(let state):
-            self = .uninitialized(nextLeaseID: state.leaseID + 1)
+            self = .shutdown
             return .release(state.releaseRequest)
         case .shutdown:
             self = .shutdown
