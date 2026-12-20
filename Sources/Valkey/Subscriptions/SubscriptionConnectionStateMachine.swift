@@ -35,6 +35,8 @@ extension ValkeyNodeClient {
                 request.resume(returning: connection)
             case .doNothing:
                 break
+            case .fail:
+                request.resume(throwing: ValkeyClientError(.clientIsShutDown))
             }
         }
     }
@@ -156,6 +158,7 @@ struct SubscriptionConnectionStateMachine<Value, Request, ReleaseRequest>: ~Copy
         case startAcquire(Int)
         case doNothing
         case completeRequest(Value)
+        case fail(ValkeyClientError)
     }
 
     mutating func get(id: Int, request: Request) -> GetAction {
@@ -172,7 +175,8 @@ struct SubscriptionConnectionStateMachine<Value, Request, ReleaseRequest>: ~Copy
             self = .acquired(state)
             return .completeRequest(state.value)
         case .shutdown:
-            preconditionFailure("Cannot get subscription connection when shutdown")
+            self = .shutdown
+            return .fail(.init(.clientIsShutDown))
         }
     }
 
