@@ -592,4 +592,22 @@ struct PubSubIntegratedTests {
             }
         }
     }
+
+    @Test
+    @available(valkeySwift 1.0, *)
+    func testClientSubscriptionAfterShutdown() async throws {
+        var logger = Logger(label: "Valkey")
+        logger.logLevel = .trace
+
+        let client = ValkeyClient(.hostname(valkeyHostname), logger: logger)
+        await withThrowingTaskGroup(of: Void.self) { group in
+            group.addTask { await client.run() }
+            group.cancelAll()
+        }
+        let error = await #expect(throws: ValkeyClientError.self) {
+            try await client.subscribe(to: ["channel"]) { subscription in
+            }
+        }
+        #expect(error?.errorCode == .clientIsShutDown)
+    }
 }
