@@ -343,7 +343,7 @@ extension TIME {
 ///
 /// Use to decode results from `ValkeyClientProtocol.latencyLatest()`
 /// ```swift
-/// try await client.latencyLatest().decode(as: [ValkeyLatencyEvent].self)
+/// try await client.latencyLatest().decode(as: [LatencyLatestEvent].self)
 /// ```
 public struct LatencyLatestEvent: RESPTokenDecodable, Sendable, Equatable {
     public let name: String

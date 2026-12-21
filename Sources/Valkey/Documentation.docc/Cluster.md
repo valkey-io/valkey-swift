@@ -54,6 +54,14 @@ A series of pipelined commands have to run on a single connection to a single Va
 
 Requiring all commands in a pipeline access keys from the same hash slot would be a very severe restriction in the cluster client. But instead when you send pipelined commands via the client it splits up the pipeline into multiple pipelines based on the hash slot allocation at that point and sends each of the resultant pipelines to its respective Valkey instance. Thus the user can send pipelined commands without consideration for which hash slots they affect.
 
+#### Transactions
+
+The keys affected by a transaction can only be from one hash slot. The `EXEC` command that runs the commands from the transaction can only run on one instance. Splitting up a transaction in the same way we describe above for pipelined commands would be breaking the contract that all the commands run in an atomic operation. So there is no way to avoid the requirement that all keys come from the same hash slot.
+
+#### Publish/Subscribe
+
+Subscribing to a channel can run on a connection to any instance in a cluster. Publish messages are distributed across all instances. Given this subscription and publish commands are allowed to run on connections to any instance.  
+
 #### Multi key commands
 
-Many commands take a list of keys as an argument. As with everything above these commands require that the all keys are from the same hash slot. For some common commands the Valkey Swift cluster client will split the command into multiple commands, one for each hash slot affected, and send the multiple commands as a split pipeline as detailed above. Currently the commands `MGET` and `MSET` are the only commands that support this.
+Many commands take a list of keys as an argument. As with everything above these commands require that all the keys are from the same hash slot. For some common commands the Valkey Swift cluster client will split the command into multiple commands, one for each hash slot affected, and send the multiple commands as a split pipeline as detailed above. Currently the commands `MGET` and `MSET` are the only commands that support this.

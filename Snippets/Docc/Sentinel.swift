@@ -33,6 +33,8 @@ func sentinelExamples() async throws {
             ),
             logger: logger
         )
+        // run client background processes
+        async let _ = valkeyClient.run()
         // snippet.hide
 
         // snippet.show

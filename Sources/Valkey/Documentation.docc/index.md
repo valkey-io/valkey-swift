@@ -81,6 +81,6 @@ It supports all the Valkey commands, pipelining, transactions, subscriptions, an
 - ``HashSlot``
 - ``HashSlots``
 
-### Commands
+### Command Outputs
 
 - ``LatencyLatestEvent``
