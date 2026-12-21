@@ -35,6 +35,8 @@ extension ValkeyNodeClient {
                 request.resume(returning: connection)
             case .doNothing:
                 break
+            case .fail:
+                request.resume(throwing: ValkeyClientError(.clientIsShutDown))
             }
         }
     }
@@ -156,6 +158,7 @@ struct SubscriptionConnectionStateMachine<Value, Request, ReleaseRequest>: ~Copy
         case startAcquire(Int)
         case doNothing
         case completeRequest(Value)
+        case fail(ValkeyClientError)
     }
 
     mutating func get(id: Int, request: Request) -> GetAction {
@@ -172,7 +175,8 @@ struct SubscriptionConnectionStateMachine<Value, Request, ReleaseRequest>: ~Copy
             self = .acquired(state)
             return .completeRequest(state.value)
         case .shutdown:
-            preconditionFailure("Cannot get subscription connection when shutdown")
+            self = .shutdown
+            return .fail(.init(.clientIsShutDown))
         }
     }
 
@@ -309,14 +313,14 @@ struct SubscriptionConnectionStateMachine<Value, Request, ReleaseRequest>: ~Copy
 
     mutating func shutdown() -> ShutdownAction {
         switch consume self.state {
-        case .uninitialized(let leaseID):
-            self = .uninitialized(nextLeaseID: leaseID)
+        case .uninitialized:
+            self = .shutdown
             return .doNothing
-        case .acquiring(let storedLeaseID, let waiters):
-            self = .uninitialized(nextLeaseID: storedLeaseID + 1)
+        case .acquiring(_, let waiters):
+            self = .shutdown
             return .yield(.init(waiters.values))
         case .acquired(let state):
-            self = .uninitialized(nextLeaseID: state.leaseID + 1)
+            self = .shutdown
             return .release(state.releaseRequest)
         case .shutdown:
             self = .shutdown
