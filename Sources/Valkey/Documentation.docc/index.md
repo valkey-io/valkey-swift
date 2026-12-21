@@ -9,14 +9,22 @@ It supports all the Valkey commands, pipelining, transactions, subscriptions, an
 
 ## Topics
 
-### Articles
+### Introduction
 
 - <doc:getting-started>
 - <doc:Migrating-from-RediStack>
+
+### Features
+
 - <doc:Pipelining>
 - <doc:RESPToken-Decoding>
 - <doc:Pubsub>
 - <doc:Transactions>
+
+### Deployment
+
+- <doc:Cluster>
+- <doc:Sentinel>
 
 ### Client
 
@@ -26,6 +34,8 @@ It supports all the Valkey commands, pipelining, transactions, subscriptions, an
 - ``ValkeyServerAddress``
 - ``ValkeyConnection``
 - ``ValkeyConnectionConfiguration``
+- ``ValkeyMetricsConfiguration``
+- ``ValkeySentinelClientConfiguration``
 - ``ValkeyTracingConfiguration``
 
 ### Commands
@@ -49,12 +59,14 @@ It supports all the Valkey commands, pipelining, transactions, subscriptions, an
 - ``ValkeySubscriptionMessage``
 - ``ValkeySubscribeCommand``
 - ``ValkeySubscriptionFilter``
+- ``ValkeyClientSubscription``
 
 ### Errors
 
 - ``ValkeyClientError``
 - ``ValkeyClusterError``
 - ``ValkeyTransactionError``
+- ``ValkeySentinelError``
 - ``RESPDecodeError``
 - ``RESPParsingError``
 
@@ -69,3 +81,6 @@ It supports all the Valkey commands, pipelining, transactions, subscriptions, an
 - ``HashSlot``
 - ``HashSlots``
 
+### Command Outputs
+
+- ``LatencyLatestEvent``
