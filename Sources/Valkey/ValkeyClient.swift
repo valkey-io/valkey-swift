@@ -101,7 +101,7 @@ public final class ValkeyClient: Sendable {
         )
     }
 
-    /// Creates a new Valkey client
+    /// Creates a new Valkey client connecting to Valkey Sentinel
     ///
     /// - Parameters:
     ///   - primaryName: Sentinel primary name
