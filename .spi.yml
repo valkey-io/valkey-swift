@@ -6,4 +6,3 @@ builder:
         - ValkeyBloom
         - ValkeyJSON
         - ValkeySearch
-      swift_version: 6.1
