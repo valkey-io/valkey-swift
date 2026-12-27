@@ -598,6 +598,30 @@ struct ConnectionTests {
         try await channel.close()
     }
 
+    /// A Unix domain socket connects synchronously, so the HELLO is flushed while the channel becomes
+    /// active and can fail before `setConnected` returns. When that happens depends on how fast the server
+    /// closes its end, so connect a number of times.
+    @Test
+    @available(valkeySwift 1.0, *)
+    func testUnixDomainSocketClosedAfterAccept() async throws {
+        struct Refused: Error {}
+        let path = "/tmp/valkey-swift-\(UInt32.random(in: .min ... .max)).sock"
+        let channel = try await ServerBootstrap(group: NIOSingletons.posixEventLoopGroup)
+            .childChannelInitializer { $0.eventLoop.makeFailedFuture(Refused()) }
+            .bind(unixDomainSocketPath: path, cleanupExistingSocketFile: true)
+            .get()
+        for _ in 0..<100 {
+            await #expect(throws: (any Error).self) {
+                try await ValkeyConnection.withConnection(
+                    address: .unixDomainSocket(path: path),
+                    logger: Logger(label: "test")
+                ) { _ in }
+            }
+        }
+        try await channel.close()
+        try? await NonBlockingFileIO(threadPool: .singleton).remove(path: path)
+    }
+
     @Test
     @available(valkeySwift 1.0, *)
     func testTriggerGracefulShutdown() async throws {
