@@ -313,14 +313,14 @@ final class ValkeyChannelHandler: ChannelInboundHandler {
         let promise = eventLoop.makePromise(of: RESPToken.self)
 
         let deadline = .now() + self.configuration.commandTimeout
-        context.writeAndFlush(self.wrapOutboundOut(self.encoder.buffer), promise: nil)
-        self.scheduleDeadlineCallback(deadline: deadline)
-
+        // The write can fail and close the channel before it returns, so the state and the deadline have to be set first
         self.stateMachine.setConnected(
             context: context,
             pendingHelloCommand: .init(promise: .nio(promise), requestID: 0, deadline: deadline),
             pendingCommands: .init(repeating: .init(promise: .forget, requestID: 0, deadline: deadline), count: numberOfPendingCommands)
         )
+        self.scheduleDeadlineCallback(deadline: deadline)
+        context.writeAndFlush(self.wrapOutboundOut(self.encoder.buffer), promise: nil)
     }
 
     @usableFromInline
